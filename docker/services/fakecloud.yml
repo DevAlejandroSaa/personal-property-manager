@@ -1,0 +1,38 @@
+services:
+  # ─── FAKECLOUD ───────────────────────────
+  ppm-fakecloud:
+    image: ghcr.io/faiscadev/fakecloud:latest
+    container_name: ppm-fakecloud
+    restart: unless-stopped
+    ports:
+      - "4566:4566"
+    environment:
+      FAKECLOUD_ADDR: "0.0.0.0:4566"
+      FAKECLOUD_REGION: "us-east-1"
+      FAKECLOUD_ACCOUNT_ID: "123456789012"
+      FAKECLOUD_LOG: "info"
+      FAKECLOUD_STORAGE_MODE: "persistent"
+      FAKECLOUD_DATA_PATH: "/var/lib/fakecloud"
+    volumes:
+      - "ppm-fakecloud:/var/lib/fakecloud"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      net_interna:
+        aliases:
+          - net-ppm-aws
+    healthcheck:
+      test: ["CMD", "fakecloud", "healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 2s
+
+volumes:
+  ppm-fakecloud:
+    driver: local
+    driver_opts:
+      type: "none"
+      o: "bind"
+      device: "./services/volumes/fakecloud/data"

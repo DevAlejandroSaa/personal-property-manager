@@ -1,0 +1,23 @@
+services:
+  # ─── GRAFANA ─────────────────────────────
+  ppm-grafana:
+    image: grafana/grafana:latest
+    container_name: ppm-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - "ppm-grafana:/var/lib/grafana"
+      - "./conf/grafana.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro"
+    networks:
+      net_interna:
+        aliases:
+          - net-ppm-grafana
+
+volumes:
+  ppm-grafana:
+    driver: local
+    driver_opts:
+      type: "none"
+      o: "bind"
+      device: "./services/volumes/grafana/data"

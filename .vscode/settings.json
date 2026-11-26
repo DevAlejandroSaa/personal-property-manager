@@ -1,0 +1,11 @@
+{
+  "yaml.schemas": {
+    "https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json": [
+      "docker/docker-compose.yml",
+      "docker/services/*.yml"
+    ],
+    "https://raw.githubusercontent.com/prometheus/prometheus/main/documentation/prometheus.yml": [
+      "docker/conf/prometheus/prometheus.yml"
+    ]
+  }
+}

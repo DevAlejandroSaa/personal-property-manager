@@ -1,0 +1,22 @@
+services:
+  # ─── DRAGONFLY ───────────────────────────
+  ppm-dragonfly:
+    image: docker.dragonflydb.io/dragonflydb/dragonfly
+    container_name: ppm-dragonfly
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    volumes:
+      - "ppm-dragonfly:/data"
+    networks:
+      net_interna:
+        aliases:
+          - net-ppm-dragonfly
+
+volumes:
+  ppm-dragonfly:
+    driver: local
+    driver_opts:
+      type: "none"
+      o: "bind"
+      device: "./volumes/dragonfly/data"

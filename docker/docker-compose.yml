@@ -1,0 +1,6 @@
+networks:
+  net_interna:
+    name: net-ppm
+    driver: bridge
+    ipam:
+      driver: default
