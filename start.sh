@@ -6,27 +6,27 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 BASE_COMPOSE="$ROOT/docker/docker-compose.yml"
 SERVICE_DIR="$ROOT/docker/services"
+VOLUMES="$ROOT/docker/volumes"
 
 # volumes
 
 # infra
-mkdir -p "$ROOT/docker/services/volumes/postgres/data"
-mkdir -p "$ROOT/docker/services/volumes/dragonfly/data"
-mkdir -p "$ROOT/docker/services/volumes/fakecloud/data"
+mkdir -p "$VOLUMES/postgres/data"
+mkdir -p "$VOLUMES/dragonfly/data"
+mkdir -p "$VOLUMES/fakecloud/data"
 
 # monitoreo
-mkdir -p "$ROOT/docker/services/volumes/loki/data"
-mkdir -p "$ROOT/docker/services/volumes/grafana/data"
-mkdir -p "$ROOT/docker/conf/loki"
-mkdir -p "$ROOT/docker/conf/grafana/provisioning/datasources"
+mkdir -p "$VOLUMES/loki/data"
+mkdir -p "$VOLUMES/grafana/data"
+mkdir -p "$VOLUMES/prometheus/data"
 
 # testing
-mkdir -p "$ROOT/docker/services/volumes/sonarqube/data"
-mkdir -p "$ROOT/docker/services/volumes/sonarqube/extensions"
-mkdir -p "$ROOT/docker/services/volumes/sonarqube/logs"
+mkdir -p "$VOLUMES/sonarqube/data"
+mkdir -p "$VOLUMES/sonarqube/extensions"
+mkdir -p "$VOLUMES/sonarqube/logs"
 
 # secret
-mkdir -p "$ROOT/docker/services/volumes/vault/data"
+mkdir -p "$VOLUMES/vault/data"
 
 # Construir lista de archivos -f
 COMPOSE_FILES=(-f "$BASE_COMPOSE")

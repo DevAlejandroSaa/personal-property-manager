@@ -1,7 +1,7 @@
 services:
   # ─── LOKI ────────────────────────────────
   ppm-loki:
-    image: grafana/loki:3.7.0
+    image: grafana/loki:3.7.10
     container_name: ppm-loki
     restart: unless-stopped
     ports:
@@ -9,7 +9,7 @@ services:
     command:
       - "-config.file=/etc/loki/loki.yml"
     volumes:
-      - "./conf/loki.yml:/etc/loki/loki.yml:ro"
+      - "./config/loki.yml:/etc/loki/loki.yml:ro"
       - "ppm-loki:/loki"
     networks:
       net_interna:
@@ -22,4 +22,4 @@ volumes:
     driver_opts:
       type: "none"
       o: "bind"
-      device: "./services/volumes/loki/data"
+      device: "./volumes/loki/data"

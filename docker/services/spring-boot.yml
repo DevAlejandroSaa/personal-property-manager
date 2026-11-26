@@ -4,7 +4,6 @@ services:
     build:
       context: ../app/api/
       dockerfile: Dockerfile
-      target: runtime
     container_name: ppm-backend
     restart: unless-stopped
     ports:

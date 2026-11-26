@@ -1,17 +1,14 @@
 services:
   # ─── PROMETHEUS ──────────────────────────
   ppm-prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.16.0
     container_name: ppm-prometheus
     restart: unless-stopped
     ports:
       - "9090:9090"
     volumes:
-      - "./conf/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
       - "ppm-prometheus:/prometheus"
-    command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.path=/prometheus"
     networks:
       net_interna:
         aliases:
@@ -23,4 +20,4 @@ volumes:
     driver_opts:
       type: "none"
       o: "bind"
-      device: "./services/volumes/prometheus/data"
+      device: "./volumes/prometheus/data"

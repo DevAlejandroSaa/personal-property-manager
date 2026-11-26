@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: 1234
     volumes:
       -  "../database/:/docker-entrypoint-initdb.d/:ro"
-      - "postgres:/var/lib/postgresql"
+      - "ppm-postgres:/var/lib/postgresql"
     networks:
       net_interna:
         aliases:

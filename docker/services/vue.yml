@@ -4,7 +4,6 @@ services:
     build:
       context: ../app/frontend/
       dockerfile: Dockerfile
-      target: development
     container_name: ppm-frontend
     restart: unless-stopped
     ports:

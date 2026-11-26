@@ -1,20 +1,18 @@
 services:
   # ─── HASHICORP VAULT ─────────────────────
   ppm-vault:
-    image: hashicorp/vault:latest
+    image: hashicorp/vault:2.2.2
     container_name: ppm-vault
     restart: unless-stopped
     ports:
       - "8200:8200"
-    environment:
-      VAULT_ADDR: http://127.0.0.1:8200
     cap_add:
       - IPC_LOCK
     command:
       - "server"
       - "-config=/vault/config/vault.hcl"
     volumes:
-      - "./conf/vault.hcl:/vault/config/vault.hcl:ro"
+      - "./config/vault.hcl:/vault/config/vault.hcl:ro"
       - "ppm-vault:/vault/data"
     networks:
       net_interna:
@@ -27,4 +25,4 @@ volumes:
     driver_opts:
       type: "none"
       o: "bind"
-      device: "./services/volumes/vault/data"
+      device: "./volumes/vault/data"

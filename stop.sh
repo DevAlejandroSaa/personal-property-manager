@@ -5,7 +5,7 @@ set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 
 BASE_COMPOSE="$ROOT/docker/docker-compose.yml"
-SERVICE_DIR="$ROOT/docker/service"
+SERVICE_DIR="$ROOT/docker/services"
 
 # Construir lista de archivos -f
 COMPOSE_FILES=(-f "$BASE_COMPOSE")

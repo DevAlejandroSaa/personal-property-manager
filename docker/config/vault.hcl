@@ -1,7 +1,7 @@
 ui = true
 
 api_addr = "http://ppm-vault:8200"
-cluster_addr = "https://ppm-vault:8201"
+cluster_addr = "http://ppm-vault:8201"
 
 storage "raft" {
   path    = "/vault/data"

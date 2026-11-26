@@ -32,18 +32,18 @@ volumes:
     driver_opts:
       type: "none"
       o: "bind"
-      device: "./services/volumes/sonarqube/data"
+      device: "./volumes/sonarqube/data"
 
   ppm-sonarqube-extensions:
     driver: local
     driver_opts:
       type: "none"
       o: "bind"
-      device: "./services/volumes/sonarqube/extensions"
+      device: "./volumes/sonarqube/extensions"
 
   ppm-sonarqube-logs:
     driver: local
     driver_opts:
       type: "none"
       o: "bind"
-      device: "./services/volumes/sonarqube/logs"
+      device: "./volumes/sonarqube/logs"

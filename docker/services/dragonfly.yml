@@ -1,11 +1,15 @@
 services:
   # ─── DRAGONFLY ───────────────────────────
   ppm-dragonfly:
-    image: docker.dragonflydb.io/dragonflydb/dragonfly
+    image: dragonflydb/dragonfly:v1.27.1
     container_name: ppm-dragonfly
     restart: unless-stopped
     ports:
       - "6380:6379"
+    command:
+      - "--dir=/data"
+      - "--dbfilename=dump.rdb"
+      - "--save_schedule=*:*"
     volumes:
       - "ppm-dragonfly:/data"
     networks:
