@@ -6,9 +6,22 @@ services:
       dockerfile: Dockerfile
     container_name: ppm-backend
     restart: unless-stopped
+    tty: true
+    stdin_open: true
     ports:
       - "8081:8081"
+    volumes:
+      - "../app/api:/api"
+      - "ppm-backend:/root/.m2"
     networks:
       net_interna:
         aliases:
           - net-ppm-backend
+
+volumes:
+  ppm-backend:
+    driver: local
+    driver_opts:
+      type: "none"
+      o: "bind"
+      device: "./volumes/spring-boot/m2"

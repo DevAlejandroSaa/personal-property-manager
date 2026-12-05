@@ -1,0 +1,6 @@
+name: API
+variables:
+  - name: URL
+    value: http://localhost:8081/api
+  - name: State
+    value: "{{URL}}/v1/state"

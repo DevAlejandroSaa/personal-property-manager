@@ -21,7 +21,7 @@
 -- 1. DATABASE
 -- ==========================================
 
--- CREATE DATABASE personal_property_manager;
+CREATE DATABASE personal_property_manager;
 
 -- ==========================================
 -- 2. TABLES
@@ -56,7 +56,7 @@ CREATE TABLE users (
     updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-relación entre usuarios y roles
+-- relación entre usuarios y roles
 CREATE TABLE user_roles (
     id uuid PRIMARY KEY DEFAULT uuidv7(),
     user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -141,7 +141,7 @@ CREATE TABLE documents (
 CREATE TABLE history (
     id uuid PRIMARY KEY DEFAULT uuidv7(),
     asset_id uuid NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
-    status_id uuid REFERENCES statuses(id),
+    state_id uuid REFERENCES states(id),
     event_type varchar(50) NOT NULL,
     description varchar(255),
     event_date timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,

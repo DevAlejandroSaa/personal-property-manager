@@ -10,6 +10,9 @@ VOLUMES="$ROOT/docker/volumes"
 
 # volumes
 
+# app
+mkdir -p "$VOLUMES/spring-boot/m2"
+
 # infra
 mkdir -p "$VOLUMES/postgres/data"
 mkdir -p "$VOLUMES/dragonfly/data"
@@ -39,6 +42,6 @@ done
 
 echo "🚀 Levantando sistema completo..."
 
-docker compose --project-directory "$ROOT/docker" "${COMPOSE_FILES[@]}" up -d
+docker compose --project-directory "$ROOT/docker" "${COMPOSE_FILES[@]}" up -d --build
 
 echo "✅ Sistema levantado"
