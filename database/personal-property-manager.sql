@@ -11,20 +11,30 @@
 --
 --   Este script incluye:
 --     1. Creación de la base de datos.
---     2. Creación de tablas.
---     3. Creación de indices.
---     4. Creación de triggers.
---     5. Creación de insert.
+--     2. Definir zona horaria.
+--     3. Creación de tablas.
+--     4. Creación de indices.
+--     5. Creación de triggers.
+--     6. Creación de insert.
 -- ===================================================================
 
 -- ==========================================
 -- 1. DATABASE
 -- ==========================================
 
-CREATE DATABASE personal_property_manager;
+CREATE DATABASE personal_property_manager 
+WITH
+    ENCODING = 'UTF8'
+    TEMPLATE = template0;
 
 -- ==========================================
--- 2. TABLES
+-- 2. TIME ZONE
+-- ==========================================
+
+ALTER DATABASE personal_property_manager SET TIMEZONE = 'America/Santiago';
+
+-- ==========================================
+-- 3. TABLES
 -- ==========================================
 
 -- estado del activo
@@ -53,7 +63,7 @@ CREATE TABLE users (
     first_names varchar(100) NOT NULL,
     last_names varchar(100) NOT NULL,
     email varchar(150) NOT NULL UNIQUE,
-    avatar_url varchar(500),
+    avatar varchar(250), -- nombre de la imagen de perfil del usuario
     created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -73,8 +83,8 @@ CREATE TABLE auth (
     id uuid PRIMARY KEY DEFAULT uuidv7(),
     user_id uuid NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
     state_id uuid NOT NULL REFERENCES states(id),
-    username varchar(100) NOT NULL UNIQUE,
-    password_hash varchar(255) NOT NULL,
+    username varchar(100) NOT NULL UNIQUE, -- alias
+    password_hash varchar(255) NOT NULL, -- bcrypt
     last_login_at timestamptz,
     password_changed_at timestamptz,
     failed_attempts smallint NOT NULL DEFAULT 0,
@@ -118,23 +128,23 @@ CREATE TABLE record (
     updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- adquisicón del activo
-CREATE TABLE acquisitions (
+-- tipos de eventos
+CREATE TABLE event_types (
     id uuid PRIMARY KEY DEFAULT uuidv7(),
-    asset_id uuid NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
-    name varchar(50) NOT NULL, -- nombre del campo
-    value varchar(255), -- contenido del campo
+    code varchar(50) NOT NULL UNIQUE, -- código del tipo de evento, como: compra en tienda, compra en internet, etc.
+    description varchar(255), -- descripción del código
     created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- seguimiento del activo
-CREATE TABLE tracking (
+-- eventos para cada activo
+CREATE TABLE events (
     id uuid PRIMARY KEY DEFAULT uuidv7(),
     asset_id uuid NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
     state_id uuid NOT NULL REFERENCES states(id),
+    event_type_id uuid NOT NULL REFERENCES event_types(id),
     name varchar(50) NOT NULL, -- nombre del campo
-    value varchar(255), -- contenido del campo
+    value varchar(255) NOT NULL, -- contenido del campo
     created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -142,25 +152,17 @@ CREATE TABLE tracking (
 -- documentos relacionados con el activo
 CREATE TABLE documents (
     id uuid PRIMARY KEY DEFAULT uuidv7(),
-    asset_id uuid NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+    event_id uuid REFERENCES events(id) ON DELETE CASCADE,
     description varchar(255),
     document_type varchar(50) NOT NULL, -- tipo de documento y nombre del directorio
-    file_name varchar(255) NOT NULL, -- nombre del documento con su extension
+    file_name varchar(255) NOT NULL, -- nombre del documento con su extension que se almacenara en la nube
+    display_name varchar(255) NOT NULL, -- nombre del documento que el usuario interactuara
     created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE tracking_documents(
-    id uuid PRIMARY KEY DEFAULT uuidv7(),
-    tracking_id uuid NOT NULL REFERENCES tracking(id) ON DELETE CASCADE,
-    document_id uuid NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-    created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_tracking_documents UNIQUE (tracking_id, document_id)
-);
-
 -- ==========================================
--- 2. INDEX
+-- 4. INDEX
 -- ==========================================
 
 -- roles
@@ -187,22 +189,21 @@ CREATE INDEX idx_assets_name ON assets(name);
 CREATE INDEX idx_assets_user_id_state_id ON assets(user_id, state_id);
 CREATE INDEX idx_assets_state_id ON assets(state_id);
 
--- acquisitions
-CREATE INDEX idx_acquisitions_asset_id ON acquisitions(asset_id);
-
--- tracking
-CREATE INDEX idx_tracking_asset_id_state_id ON tracking(asset_id, state_id);
-CREATE INDEX idx_tracking_state_id ON tracking(state_id);
+-- events
+CREATE INDEX idx_events_asset_id ON events(asset_id);
+CREATE INDEX idx_events_state_id ON events(state_id);
+CREATE INDEX idx_events_event_type_id ON events(event_type_id);
 
 -- documents
+CREATE INDEX idx_documents_event_id ON documents (event_id);
 CREATE INDEX idx_documents_file_type ON documents(document_type);
-CREATE INDEX idx_documents_asset_id_document_type ON documents(asset_id, document_type);
-
--- tracking_documents
-CREATE INDEX idx_tracking_documents_document_id ON tracking_documents(document_id);
 
 -- ==========================================
--- 4. TRIGGERS
+-- 5. TRIGGERS
+-- ==========================================
+
+-- ==========================================
+-- actualizar automaticamente updated_at
 -- ==========================================
 
 CREATE OR REPLACE FUNCTION set_updated_at()
@@ -215,211 +216,362 @@ BEGIN
 END;
 $$;
 
+-- states
 CREATE TRIGGER trg_states_updated_at
 BEFORE UPDATE ON states
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
+-- roles
 CREATE TRIGGER trg_roles_updated_at
 BEFORE UPDATE ON roles
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
+-- users
 CREATE TRIGGER trg_users_updated_at
 BEFORE UPDATE ON users
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
+-- user_roles
 CREATE TRIGGER trg_user_roles_updated_at
 BEFORE UPDATE ON user_roles
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
+-- auth
 CREATE TRIGGER trg_auth_updated_at
 BEFORE UPDATE ON auth
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
+-- tokens
 CREATE TRIGGER trg_tokens_updated_at
 BEFORE UPDATE ON tokens
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
+-- assets
 CREATE TRIGGER trg_assets_updated_at
 BEFORE UPDATE ON assets
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
+-- record
 CREATE TRIGGER trg_record_updated_at
 BEFORE UPDATE ON record
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
-CREATE TRIGGER trg_acquisitions_updated_at
-BEFORE UPDATE ON acquisitions
+-- event_types
+CREATE TRIGGER trg_event_types_updated_at
+BEFORE UPDATE ON event_types
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
-CREATE TRIGGER trg_tracking_updated_at
-BEFORE UPDATE ON tracking
+-- events
+CREATE TRIGGER trg_events_updated_at
+BEFORE UPDATE ON events
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
+-- documents
 CREATE TRIGGER trg_documents_updated_at
 BEFORE UPDATE ON documents
 FOR EACH ROW
 EXECUTE FUNCTION set_updated_at();
 
-CREATE TRIGGER trg_tracking_documents_updated_at
-BEFORE UPDATE ON tracking_documents
+-- ==========================================
+-- generar el nombre del avatar del usuario
+-- ==========================================
+
+-- función para generar el identificador del avatar
+CREATE OR REPLACE FUNCTION set_user_avatar()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.avatar := LOWER(
+        CONCAT(
+            NEW.email, '_',
+            NEW.first_names, '_',
+            NEW.last_names
+        )
+    );
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- trigger para generar el identificador del avatar
+CREATE TRIGGER trg_users_avatar
+BEFORE INSERT OR UPDATE OF email, first_names, last_names
+ON users
 FOR EACH ROW
-EXECUTE FUNCTION set_updated_at();
+EXECUTE FUNCTION set_user_avatar();
 
 -- ==========================================
--- 5. INSERTS
+-- genera el nombre del archivo
 -- ==========================================
 
+CREATE OR REPLACE FUNCTION generate_document_file_name()
+RETURNS TRIGGER AS $$
+DECLARE
+    file_extension varchar(20);
+BEGIN
+    file_extension := substring(NEW.file_name FROM '\.([^.]+)$');
 
--- estados
-INSERT INTO states (name, description)
-VALUES
-    ('ACTIVE', 'Active record or operational state'),
-    ('INACTIVE', 'Inactive or disabled record state'),
-    ('BANNED', 'Banned record or user state'),
-    ('BLOCKED', 'Blocked record or access state'),
-    ('PURCHASED', 'Purchased asset state'),
-    ('IN_USE', 'Asset currently in use')
-ON CONFLICT (name) DO NOTHING;
+    IF file_extension IS NULL THEN
+        RAISE EXCEPTION 'The document file must have an extension';
+    END IF;
 
--- roles
-WITH active_state AS (
-    SELECT id
-    FROM states
-    WHERE name = 'ACTIVE'
-)
-INSERT INTO roles (name, description, state_id)
-SELECT v.name,
-       v.description,
-       s.id
-FROM active_state s
-CROSS JOIN (
+    NEW.file_name := uuidv7()::varchar || '.' || file_extension;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_generate_document_file_name
+BEFORE INSERT ON documents
+FOR EACH ROW
+EXECUTE FUNCTION generate_document_file_name();
+
+-- ==========================================
+-- 6. INSERTS
+-- ==========================================
+
+-- ==========================================
+-- states and roles
+-- ==========================================
+WITH
+new_states AS (
+    INSERT INTO states (name, description)
     VALUES
-        ('ADMIN', 'System administrator role'),
-        ('USER', 'Standard user role')
-) AS v(name, description)
-ON CONFLICT (name) DO NOTHING;
-
--- usuarios
-INSERT INTO users (first_names, last_names, email)
-VALUES
-    ('Dev', 'Admin', 'admin@email.com'),
-    ('Alejandro', 'Saa', 'AlejandroSaa@email.com')
-ON CONFLICT (email) DO NOTHING;
-
--- usuarios <-> roles
-WITH target_users AS (
-    SELECT id, email
-    FROM users
-    WHERE email IN ('admin@email.com', 'AlejandroSaa@email.com')
-),
-target_roles AS (
-    SELECT id, name
-    FROM roles
-    WHERE name IN ('ADMIN', 'USER')
-)
-INSERT INTO user_roles (user_id, role_id)
-SELECT u.id,
-       r.id
-FROM target_users u
-JOIN target_roles r
-    ON (u.email = 'admin@email.com' AND r.name = 'ADMIN')
-    OR (u.email = 'AlejandroSaa@email.com' AND r.name = 'USER')
-ON CONFLICT ON CONSTRAINT uq_user_roles DO NOTHING;
-
--- acceso al sistema
-WITH active_state AS (
-    SELECT id
-    FROM states
-    WHERE name = 'ACTIVE'
-),
-target_users AS (
-    SELECT id, email
-    FROM users
-    WHERE email IN ('admin@email.com', 'AlejandroSaa@email.com')
-)
-INSERT INTO auth (user_id, state_id, username, password_hash)
-SELECT u.id,
-       s.id,
-       v.username,
-       v.password_hash
-FROM target_users u
-CROSS JOIN active_state s
-JOIN (
-    VALUES
-        ('admin@email.com', 'admin', '$2a$10$8K1p/a0dL1LXMw0g3u3e.u6p0v3l5Q6x8a0B2c4D6e8'),
-        ('AlejandroSaa@email.com', 'Alejandro', '$2a$10$8K1p/a0dL1LXMw0g3u3e.u6p0v3l5Q6x8a0B2c4D6e8')
-) AS v(email, username, password_hash)
-    ON u.email = v.email
-ON CONFLICT (user_id) DO NOTHING;
-
--- activos
-WITH owner_user AS (
-    SELECT id
-    FROM users
-    WHERE email = 'AlejandroSaa@email.com'
+        ('ACTIVE', 'Active record or operational state'),
+        ('INACTIVE', 'Inactive or disabled record state'),
+        ('BANNED', 'Banned user state'),
+        ('BLOCKED', 'Blocked account or access state'),
+        ('PURCHASED', 'Purchased asset state'),
+        ('IN_USE', 'Asset currently in use'),
+        ('UNDER_MAINTENANCE', 'Asset currently under maintenance'),
+        ('DAMAGED', 'Damaged asset state'),
+        ('LOST', 'Lost asset state'),
+        ('STOLEN', 'Stolen asset state'),
+        ('DISPOSED', 'Disposed or permanently retired asset state')
+    ON CONFLICT (name) DO NOTHING
+    RETURNING id, name
 ),
 active_state AS (
     SELECT id
     FROM states
     WHERE name = 'ACTIVE'
 ),
-inserted_asset AS (
-    INSERT INTO assets (user_id, state_id, name, description)
-    SELECT u.id,
-           s.id,
-           'Guitarra eléctrica',
-           'Guitarra eléctrica de uso personal'
-    FROM owner_user u
-    CROSS JOIN active_state s
-    WHERE NOT EXISTS (
-        SELECT 1
-        FROM assets a
-        WHERE a.user_id = u.id
-          AND a.name = 'Guitarra eléctrica'
-    )
+new_roles AS (
+    INSERT INTO roles (name, description, state_id)
+    SELECT
+        role.name,
+        role.description,
+        active_state.id
+    FROM (
+        VALUES
+            ('ADMIN', 'Administrator with full system access'),
+            ('USER', 'Standard user with access to personal resources')
+    ) AS role(name, description)
+    CROSS JOIN active_state
+    ON CONFLICT (name) DO NOTHING
+    RETURNING id, name
+)
+SELECT
+    (SELECT COUNT(*) FROM new_states) AS states_inserted,
+    (SELECT COUNT(*) FROM new_roles) AS roles_inserted;
+
+-- ==========================================
+-- admin
+-- ==========================================
+WITH
+new_user AS (
+    INSERT INTO users (first_names, last_names, email, avatar)
+    VALUES ('admin', 'admin', 'admin@ppm.com', NULL)
+    ON CONFLICT (email) DO NOTHING
     RETURNING id
 ),
-target_asset AS (
-    SELECT id
-    FROM inserted_asset
+user_id AS (
+    SELECT id FROM new_user
 
     UNION ALL
 
-    SELECT a.id
-    FROM assets a
-    JOIN owner_user u ON a.user_id = u.id
-    WHERE a.name = 'Guitarra eléctrica'
-      AND NOT EXISTS (
-          SELECT 1
-          FROM inserted_asset
-      )
+    SELECT id FROM users
+    WHERE email = 'admin@ppm.com'
+    AND NOT EXISTS (SELECT 1 FROM new_user)
 ),
-inserted_record AS (
-    INSERT INTO record (asset_id, name, value)
-    SELECT id,
-           'tipo',
-           'Instrumento musical'
-    FROM target_asset
-    ON CONFLICT ON CONSTRAINT uq_record_asset_name DO NOTHING
+new_user_role AS (
+    INSERT INTO user_roles (user_id, role_id)
+    SELECT
+        user_id.id,
+        roles.id
+    FROM user_id
+    CROSS JOIN roles
+    WHERE roles.name = 'ADMIN'
+    ON CONFLICT (user_id, role_id) DO NOTHING
+    RETURNING id
+),
+new_auth AS (
+    INSERT INTO auth (user_id, state_id, username, password_hash)
+    SELECT
+        user_id.id,
+        states.id,
+        'admin',
+        '$2y$10$yqcg4dQWaE7qoUqUGFtEvu1COKbErwDXtXbmROFQyLpNQfzxNH6Nm'
+    FROM user_id
+    CROSS JOIN states
+    WHERE states.name = 'ACTIVE'
+    ON CONFLICT (user_id) DO NOTHING
+    RETURNING id
 )
-INSERT INTO acquisitions (asset_id, name, value)
-SELECT t.id,
-       'metodo_compra',
-       'Compra en línea'
-FROM target_asset t
-WHERE NOT EXISTS (
-    SELECT 1
-    FROM acquisitions a
-    WHERE a.asset_id = t.id
-      AND a.name = 'metodo_compra'
-);
+SELECT id FROM user_id;
+
+-- ==========================================
+-- event_types
+-- ==========================================
+INSERT INTO event_types (code, description)
+VALUES
+    ('PHYSICAL_STORE_PURCHASE', 'Purchase made at a physical store'),
+    ('ONLINE_PURCHASE', 'Purchase made through an online store'),
+    ('PRIVATE_PURCHASE', 'Purchase made from a private seller'),
+    ('GIFT_RECEIVED', 'Asset received as a gift'),
+    ('INHERITANCE_RECEIVED', 'Asset received through inheritance'),
+    ('DONATION_RECEIVED', 'Asset received as a donation'),
+    ('SALE', 'Asset sold to another person'),
+    ('GIFT_GIVEN', 'Asset given as a gift'),
+    ('DONATION_GIVEN', 'Asset donated to another person or organization'),
+    ('TRANSFER', 'Asset ownership transferred to another person'),
+    ('REPAIR', 'Asset repaired or serviced'),
+    ('MAINTENANCE', 'Asset maintenance performed'),
+    ('WARRANTY_CLAIM', 'Warranty claim or service request'),
+    ('INSURANCE_CLAIM', 'Insurance claim related to the asset'),
+    ('LOSS_REPORTED', 'Asset reported as lost'),
+    ('THEFT_REPORTED', 'Asset reported as stolen'),
+    ('RECOVERY', 'Previously lost or stolen asset recovered'),
+    ('DISPOSAL', 'Asset permanently disposed of'),
+    ('VALUATION', 'Asset value assessed or updated'),
+    ('CONDITION_CHANGE', 'Asset condition changed'),
+    ('LOCATION_CHANGE', 'Asset location changed')
+ON CONFLICT (code) DO NOTHING;
+
+-- ==========================================
+-- user
+-- ==========================================
+WITH
+new_user AS (
+    INSERT INTO users (first_names, last_names, email, avatar)
+    VALUES ('user', 'user', 'user@ppm.com', NULL)
+    ON CONFLICT (email) DO NOTHING
+    RETURNING id
+),
+user_id AS (
+    SELECT id FROM new_user
+    UNION ALL
+    SELECT id
+    FROM users
+    WHERE email = 'user@ppm.com'
+      AND NOT EXISTS (SELECT 1 FROM new_user)
+),
+new_user_role AS (
+    INSERT INTO user_roles (user_id, role_id)
+    SELECT
+        user_id.id,
+        roles.id
+    FROM user_id
+    CROSS JOIN roles
+    WHERE roles.name = 'USER'
+    ON CONFLICT (user_id, role_id) DO NOTHING
+    RETURNING user_id
+),
+new_auth AS (
+    INSERT INTO auth (user_id, state_id, username, password_hash)
+    SELECT
+        user_id.id,
+        states.id,
+        'user',
+        '$2y$10$yqcg4dQWaE7qoUqUGFtEvu1COKbErwDXtXbmROFQyLpNQfzxNH6Nm'
+    FROM user_id
+    CROSS JOIN states
+    WHERE states.name = 'ACTIVE'
+    ON CONFLICT (user_id) DO NOTHING
+    RETURNING user_id
+),
+new_asset AS (
+    INSERT INTO assets (user_id, state_id, name, description)
+    SELECT
+        user_id.id,
+        states.id,
+        'Electric Guitar',
+        'Electric guitar purchased at a physical store'
+    FROM user_id
+    CROSS JOIN states
+    WHERE states.name = 'PURCHASED'
+      AND EXISTS (SELECT 1 FROM new_auth)
+    RETURNING id
+),
+new_records AS (
+    INSERT INTO record (asset_id, name, value)
+    SELECT
+        new_asset.id,
+        details.name,
+        details.value
+    FROM new_asset
+    CROSS JOIN (
+        VALUES
+            ('BRAND', 'Fender'),
+            ('MODEL', 'Player Stratocaster'),
+            ('SERIAL_NUMBER', 'MX23045678'),
+            ('COLOR', 'Black'),
+            ('FINISH', 'Gloss'),
+            ('BODY_SHAPE', 'Stratocaster'),
+            ('BODY_MATERIAL', 'Alder'),
+            ('NECK_MATERIAL', 'Maple'),
+            ('FINGERBOARD_MATERIAL', 'Maple'),
+            ('NUMBER_OF_STRINGS', '6'),
+            ('NUMBER_OF_FRETS', '22'),
+            ('PICKUP_CONFIGURATION', 'SSS'),
+            ('BRIDGE_TYPE', '2-Point Synchronized Tremolo'),
+            ('HARDWARE_FINISH', 'Chrome'),
+            ('WEIGHT', '3.5 kg'),
+            ('CONDITION', 'New')
+    ) AS details(name, value)
+    RETURNING asset_id
+),
+new_event AS (
+    INSERT INTO events (
+        asset_id,
+        state_id,
+        event_type_id,
+        name,
+        value
+    )
+    SELECT
+        new_asset.id,
+        states.id,
+        event_types.id,
+        details.name,
+        details.value
+    FROM new_asset
+    CROSS JOIN states
+    CROSS JOIN event_types
+    CROSS JOIN (
+        VALUES
+            ('STORE_NAME', 'Music Store'),
+            ('PURCHASE_DATE', '2026-12-09'),
+            ('PURCHASE_PRICE', '450000 CLP'),
+            ('PAYMENT_METHOD', 'DEBIT_CARD'),
+            ('WARRANTY', '12 months')
+    ) AS details(name, value)
+    WHERE states.name = 'ACTIVE'
+      AND event_types.code = 'PHYSICAL_STORE_PURCHASE'
+      AND EXISTS (SELECT 1 FROM new_records)
+    RETURNING id, asset_id
+)
+SELECT
+    (SELECT id FROM user_id) AS user_id,
+    (SELECT id FROM new_asset) AS asset_id,
+    (SELECT COUNT(*) FROM new_records) AS records_inserted,
+    (SELECT COUNT(*) FROM new_event) AS event_details_inserted;

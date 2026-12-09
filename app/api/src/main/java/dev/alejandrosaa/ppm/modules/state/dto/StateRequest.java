@@ -10,7 +10,7 @@ public record StateRequest(
     @NotNull(groups = {
         CreateValidation.class,
         UpdateValidation.class
-    })
+    }, message = "")
     @Size(min = 1, max = 50, groups = {
         CreateValidation.class,
         UpdateValidation.class,
@@ -21,7 +21,7 @@ public record StateRequest(
     @NotNull(groups = {
         CreateValidation.class,
         UpdateValidation.class
-    })
+    }, message = "")
     @Size(max = 255, groups = {
         CreateValidation.class,
         UpdateValidation.class,

@@ -7,6 +7,7 @@ public record StateResponse(
     UUID id,
     String name,
     String description,
+    boolean isActive,
     LocalDateTime createdAt,
     LocalDateTime updatedAt
 ) {}
