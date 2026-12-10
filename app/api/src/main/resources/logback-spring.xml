@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="30 seconds">
+
+    <springProperty scope="context" name="LOG_DIRECTORY" source="ppm.logging.directory" defaultValue="log" />
+
+    <property name="CONSOLE_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS, America/Santiago} [%thread] %-5level %logger{36} - %msg%n" />
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="FRAMEWORK_GENERAL_FILE" class="dev.alejandrosaa.ppm.core.logger.appender.FrameworkDailyFileAppender">
+        <channel>GENERAL</channel>
+        <directory>${LOG_DIRECTORY}</directory>
+        <minimumLevel>INFO</minimumLevel>
+    </appender>
+
+    <appender name="FRAMEWORK_ERROR_FILE" class="dev.alejandrosaa.ppm.core.logger.appender.FrameworkDailyFileAppender">
+        <channel>ERROR</channel>
+        <directory>${LOG_DIRECTORY}</directory>
+        <minimumLevel>ERROR</minimumLevel>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE" />
+        <appender-ref ref="FRAMEWORK_GENERAL_FILE" />
+        <appender-ref ref="FRAMEWORK_ERROR_FILE" />
+    </root>
+
+</configuration>
